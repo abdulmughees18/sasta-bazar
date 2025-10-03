@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Almari.pk</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f9f9f9; }
+    header { background:#ff4d4d; color:white; text-align:center; padding:15px; font-size:22px; position: relative; }
+    nav { position:fixed; top:0; left:0; width:100%; background:#fff; display:flex; border-bottom:1px solid #ccc; z-index:100; margin-top: 50px; }
+    nav button { flex:1; padding:12px; border:none; background:none; font-size:16px; }
+    .screen { display:none; padding:15px; margin-top: 110px; }
+    .active { display:block; }
+    .product { border:1px solid #ddd; margin:10px 0; padding:10px; background:white; border-radius:8px; }
+    .product img { max-width:100%; height:150px; object-fit:cover; border-radius: 4px; margin-bottom: 10px; }
+    .btn { background:#ff4d4d; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; margin-right: 5px; }
+    .btn:disabled { background:#aaa; }
+    input, textarea { width:100%; margin:6px 0; padding:8px; border: 1px solid #ccc; border-radius: 4px;}
+    .sale { color:green; font-weight:bold; }
+    #banner-container { position: relative; height: 150px; overflow: hidden; margin: 10px 0; background-color: #ffe0b2; border-radius: 8px; display: none; }
+    .banner { position: absolute; width: 100%; height: 100%; text-align: center; padding: 10px; font-weight: bold; color: #333; opacity: 0; transition: opacity 1s; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .banner.active-banner { opacity: 1; }
+    .banner img { max-width: 100%; max-height: 100px; object-fit: contain; margin-bottom: 5px; border-radius: 4px; }
+    #searchBar { width: calc(100% - 20px); padding: 10px; margin: 10px; border-radius: 5px; border: 1px solid #ccc; }
+    .banner-admin-item { display: flex; justify-content: space-between; align-items: center; border: 1px solid #ccc; padding: 10px; margin-bottom: 5px; background: white; border-radius: 4px;}
+    .banner-admin-item img { width: 50px; height: 50px; object-fit: cover; margin-right: 10px; border-radius: 4px; }
+    
+    /* Product Details specific styles */
+    #productDetails img { max-width: 100%; height: 250px; object-fit: contain; margin-bottom: 15px; border-radius: 8px; border: 1px solid #eee; }
+    #productDetails h2 { color: #ff4d4d; margin-bottom: 5px; }
+    #productDetails p { margin-bottom: 10px; line-height: 1.6; }
+    #productDetails .price-display { font-size: 1.2em; margin-bottom: 15px; }
+
+    /* Cart specific styles */
+    .cart-item { display: flex; align-items: center; justify-content: space-between; border: 1px solid #eee; padding: 10px; margin-bottom: 8px; background: white; border-radius: 8px;}
+    .cart-item-info { flex-grow: 1; }
+    .cart-item-actions button { margin-left: 5px; }
+    #cartTotal { font-size: 1.2em; font-weight: bold; text-align: right; margin-top: 20px; padding-top: 10px; border-top: 1px solid #eee; }
+
+    /* Checkout Success styles */
+    #checkoutSuccess { text-align: center; padding: 30px; }
+    #checkoutSuccess .green-tick { color: #25D366; font-size: 4em; margin-bottom: 20px; }
+    #checkoutSuccess h2 { color: #ff4d4d; margin-bottom: 15px; }
+    #checkoutSuccess p { font-size: 1.1em; margin-bottom: 10px; }
+    #checkoutSuccess strong { color: #333; }
+
+    /* Order Details styles */
+    #orderDetails h2 { color: #ff4d4d; margin-bottom: 15px; }
+    #orderDetails p { margin-bottom: 8px; }
+    #orderDetails strong { color: #333; }
+    #orderDetails .order-detail-label { font-weight: bold; margin-right: 5px; }
+    #orderDetailsItemList .product {
+        border: 1px solid #eee;
+        padding: 10px;
+        margin-bottom: 10px;
+        background: white;
+        border-radius: 8px;
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    #orderDetailsItemList .product img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 4px;
+        flex-shrink: 0;
+    }
+    #orderDetailsItemList .product div {
+        flex-grow: 1;
+    }
+    #orderDetailsItemList .product h3 {
+        margin: 0 0 5px 0;
+        color: #ff4d4d;
+    }
+    #orderDetailsItemList .product p {
+        margin: 0 0 3px 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  Almari.pk
+</header>
+
+<nav>
+  <button onclick="goHome()">Home</button>
+  <button onclick="goCart()">Cart</button>
+  <button onclick="showScreen('profile')">Profile</button>
+  <button onclick="showScreen('adminLogin')">Admin</button>
+</nav>
+
+<div id="home" class="screen">
+  <div id="banner-container"></div>
+  <input type="text" id="searchBar" placeholder="Search products...">
+  <h2>Products</h2>
+  <div id="productList"></div>
+</div>
+
+<div id="cart" class="screen">
+  <h2>Your Cart</h2>
+  <div id="cartList"></div>
+  <div id="cartTotal"></div>
+  <button class="btn" onclick="checkout()">Checkout</button>
+</div>
+
+<div id="profile" class="screen">
+  <h2>Your Profile</h2>
+  <p><b>Note:</b> Please enter correct real details in English.</p>
+  <input id="custName" placeholder="Your Name">
+  <input id="custPhone" placeholder="Phone Number">
+  <input id="custWhatsApp" placeholder="WhatsApp Number (compulsory)">
+  <textarea id="custAddress" placeholder="Address"></textarea>
+  <button class="btn" onclick="saveProfile()">Save Profile</button>
+</div>
+
+<div id="adminLogin" class="screen">
+  <h2>Admin Login</h2>
+  <input type="password" id="adminPass" placeholder="Password">
+  <button class="btn" onclick="checkAdmin()">Login</button>
+</div>
+
+<div id="admin" class="screen">
+  <h2>Admin Panel</h2>
+  <button class="btn" onclick="showAddProduct()">Add Product</button>
+  <button class="btn" onclick="showBannerList()">Manage Banners</button>
+  <div id="adminProducts"></div>
+  <h3>Orders</h3>
+  <div id="orderList"></div>
+</div>
+
+<!-- Add/Edit Product -->
+<div id="productForm" class="screen">
+  <h2 id="formTitle">Add Product</h2>
+  <input id="pName" placeholder="Product Name">
+  <input id="pPrice" type="number" step="0.01" placeholder="Original Price">
+  <input id="pSalePrice" type="number" step="0.01" placeholder="Sale Price (optional)">
+  <textarea id="pDescription" placeholder="Product Description (optional)"></textarea>
+  <input id="pImage" placeholder="Image URL (optional)">
+  <button class="btn" onclick="saveProduct()">Save</button>
+  <button class="btn" onclick="showScreen('admin')">Cancel</button>
+</div>
+
+<!-- Product Details Screen -->
+<div id="productDetails" class="screen">
+  <img id="pdImage" src="" alt="Product Image">
+  <h2 id="pdName"></h2>
+  <p id="pdPrice"></p>
+  <p id="pdDescription"></p>
+  <button class="btn" id="pdAddToCartBtn" onclick="">Add to Cart</button>
+  <button class="btn" onclick="showScreen('home')">Back to Products</button>
+</div>
+
+<!-- Banner Management -->
+<div id="bannerList" class="screen">
+  <h2>Manage Banners</h2>
+  <button class="btn" onclick="showAddBanner()">Add New Banner</button>
+  <div id="bannersList"></div>
+  <button class="btn" onclick="showScreen('admin')">Back to Admin</button>
+</div>
+
+<!-- Add/Edit Banner -->
+<div id="bannerForm" class="screen">
+  <h2 id="bannerFormTitle">Add Banner</h2>
+  <textarea id="bannerText" placeholder="Banner Text"></textarea>
+  <input id="bannerImage" placeholder="Banner Image URL (optional)">
+  <button class="btn" onclick="saveBanner()">Save</button>
+  <button class="btn" onclick="showScreen('bannerList')">Cancel</button>
+</div>
+
+<!-- Order Details Screen -->
+<div id="orderDetails" class="screen">
+  <h2>Order Details</h2>
+  <p><span class="order-detail-label">Customer Name:</span> <span id="orderCustName"></span></p>
+  <p><span class="order-detail-label">Phone:</span> <span id="orderCustPhone"></span></p>
+  <p><span class="order-detail-label">WhatsApp:</span> <span id="orderCustWhatsApp"></span></p>
+  <p><span class="order-detail-label">Address:</span> <span id="orderCustAddress"></span></p>
+  <p><span class="order-detail-label">Total:</span> <span id="orderTotal"></span> PKR</p>
+  <h3>Ordered Products:</h3>
+  <div id="orderDetailsItemList"></div> <!-- This will now contain the detailed product list -->
+  <button class="btn" onclick="showScreen('admin')">Back to Orders</button>
+</div>
+
+<!-- Checkout Success Screen -->
+<div id="checkoutSuccess" class="screen">
+  <div class="green-tick">✔</div>
+  <h2>Order Placed Successfully!</h2>
+  <p>Thank you for your purchase, <strong><span id="checkoutCustName"></span></strong>!</p>
+  <p>Your order will be delivered to <strong><span id="checkoutCustAddress"></span></strong> soon.</p>
+  <p>For any queries, please contact us on WhatsApp at <strong><span id="checkoutCustWhatsApp"></span></strong>.</p>
+  <p>Your order details: <strong id="checkoutOrderItems"></strong></p>
+  <p>Total amount: <strong><span id="checkoutOrderTotal"></span> PKR</strong></p>
+  <button class="btn" onclick="goHome()">Continue Shopping</button>
+</div>
+
+
+<script>
+const BIN_URL = "https://api.jsonbin.io/v3/b/68a9818843b1c97be9264731"; 
+const API_KEY = "$2a$10$g7X88bBCnYmhYGOnslt4k.borJ95zAtyOI1fKAXsBptnipmhkr3Ny";
+const DEFAULT_WHATSAPP_NUMBER = "923001234567"; // Default placeholder if not set in profile
+
+let data = { products: [], orders: [], banners: [] }; 
+let editIndex = -1;
+let cart = []; 
+let currentBannerIndex = 0;
+let bannerInterval;
+
+// ---- Profile handling ----
+function profileSaved(){
+  return localStorage.getItem("custName") && localStorage.getItem("custPhone") && localStorage.getItem("custAddress") && localStorage.getItem("custWhatsApp");
+}
+function saveProfile(){
+  let n=document.getElementById("custName").value;
+  let p=document.getElementById("custPhone").value;
+  let w=document.getElementById("custWhatsApp").value; 
+  let a=document.getElementById("custAddress").value;
+  if(!n||!p||!w||!a){alert("Fill all required fields (Name, Phone, WhatsApp Number, Address)"); return;} 
+  localStorage.setItem("custName",n);
+  localStorage.setItem("custPhone",p);
+  localStorage.setItem("custWhatsApp",w); 
+  localStorage.setItem("custAddress",a);
+  alert("Profile Saved!");
+  showScreen('home');
+}
+function loadProfile(){
+  document.getElementById("custName").value=localStorage.getItem("custName")||"";
+  document.getElementById("custPhone").value=localStorage.getItem("custPhone")||"";
+  document.getElementById("custWhatsApp").value=localStorage.getItem("custWhatsApp")||""; 
+  document.getElementById("custAddress").value=localStorage.getItem("custAddress")||"";
+}
+
+// ---- Screen Switching ----
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 'home') {
+    startBannerRotation();
+  } else {
+    stopBannerRotation();
+  }
+}
+function goHome(){ 
+  if(profileSaved()) {
+    showScreen('home'); 
+  } else {
+    showScreen('profile');
+  }
+  renderProducts(); 
+}
+function goCart(){ 
+  if(profileSaved()) {
+    showScreen('cart'); 
+  } else {
+    showScreen('profile');
+  }
+  renderCart(); 
+}
+
+// ---- JSONBin ----
+async function loadData() {
+  let res = await fetch(BIN_URL, { headers: { "X-Master-Key": API_KEY }});
+  let json = await res.json();
+  data = json.record;
+
+  if (!data.products) data.products = [];
+  data.products = data.products.map(p => ({ ...p, description: p.description || 'No description available.' }));
+
+  if (!data.orders) data.orders = [];
+  // Ensure orders have whatsapp and total from older data if not present (for robustness)
+  data.orders = data.orders.map(o => {
+    let itemsArray = [];
+    // If o.items is a string (old format), try to parse it into basic objects
+    if (typeof o.items === 'string') {
+      o.items.split(', ').forEach(itemStr => {
+        const match = itemStr.match(/(.*) \((.*) PKR\)/);
+        if (match) {
+          // Placeholder image and description for legacy items
+          itemsArray.push({ name: match[1].trim(), price: parseFloat(match[2]), salePrice: 0, description: 'Legacy item, no detailed description.', image: 'https://placehold.co/50x50/cccccc/333333?text=Item' });
+        } else {
+          itemsArray.push({ name: itemStr.trim(), price: 0, salePrice: 0, description: 'Legacy item, no detailed description.', image: 'https://placehold.co/50x50/cccccc/333333?text=Item' });
+        }
+      });
+    } else if (Array.isArray(o.items)) {
+      itemsArray = o.items; // Already an array of objects (new format)
+    }
+    return {
+      ...o,
+      whatsapp: o.whatsapp || 'N/A',
+      total: o.total || '0.00',
+      items: itemsArray // Store parsed or existing array
+    };
+  });
+
+
+  if (!data.banners) data.banners = []; 
+  data.banners = data.banners.map(b => typeof b === 'string' ? { text: b, imageUrl: '' } : b);
+  
+  renderProducts();
+  renderAdminProducts();
+  renderOrders();
+  renderBanners(); 
+}
+async function saveData() {
+  await fetch(BIN_URL, {
+    method:"PUT",
+    headers: { "Content-Type":"application/json", "X-Master-Key": API_KEY },
+    body: JSON.stringify(data)
+  });
+  loadData();
+}
+
+// ---- Banners ----
+function renderBanners(){
+  let container = document.getElementById("banner-container");
+  container.innerHTML = "";
+  if (data.banners.length === 0) {
+    container.style.display = 'none'; 
+    return;
+  }
+  container.style.display = 'block'; 
+  data.banners.forEach((b, i) => {
+    let bannerDiv = document.createElement('div');
+    bannerDiv.className = 'banner';
+    if (b.imageUrl) {
+      bannerDiv.innerHTML = `<img src="${b.imageUrl}" alt="${b.text || 'Banner Image'}"> <p>${b.text}</p>`;
+    } else {
+      bannerDiv.innerText = b.text;
+    }
+    container.appendChild(bannerDiv);
+  });
+  startBannerRotation();
+  renderAdminBanners();
+}
+function startBannerRotation() {
+  stopBannerRotation();
+  const banners = document.querySelectorAll('#banner-container .banner');
+  if (banners.length > 0) {
+    banners[currentBannerIndex].classList.add('active-banner');
+    bannerInterval = setInterval(() => {
+      banners[currentBannerIndex].classList.remove('active-banner');
+      currentBannerIndex = (currentBannerIndex + 1) % banners.length;
+      banners[currentBannerIndex].classList.add('active-banner');
+    }, 3000); 
+  }
+}
+function stopBannerRotation() {
+  clearInterval(bannerInterval);
+}
+function showBannerList() {
+  renderAdminBanners();
+  showScreen('bannerList');
+}
+function showAddBanner() {
+  editIndex = -1;
+  document.getElementById("bannerFormTitle").innerText = "Add Banner";
+  document.getElementById("bannerText").value = "";
+  document.getElementById("bannerImage").value = ""; 
+  showScreen("bannerForm");
+}
+function editBanner(i) {
+  editIndex = i;
+  document.getElementById("bannerFormTitle").innerText = "Edit Banner";
+  document.getElementById("bannerText").value = data.banners[i].text;
+  document.getElementById("bannerImage").value = data.banners[i].imageUrl || ''; 
+  showScreen("bannerForm");
+}
+function removeBanner(i) {
+  data.banners.splice(i, 1);
+  saveData();
+}
+function saveBanner() {
+  const text = document.getElementById("bannerText").value;
+  const imageUrl = document.getElementById("bannerImage").value;
+  if (!text && !imageUrl) { alert("Banner must have text or an image URL!"); return; } 
+  
+  const newBanner = { text: text, imageUrl: imageUrl };
+
+  if (editIndex === -1) {
+    data.banners.push(newBanner);
+  } else {
+    data.banners[editIndex] = newBanner;
+  }
+  saveData();
+  showScreen('bannerList');
+}
+function renderAdminBanners() {
+  let list = document.getElementById("bannersList");
+  list.innerHTML = "";
+  data.banners.forEach((b, i) => {
+    list.innerHTML += `
+      <div class="banner-admin-item">
+        ${b.imageUrl ? `<img src="${b.imageUrl}" alt="Banner Image">` : ''}
+        <span>${b.text || 'No Text'}</span>
+        <div>
+          <button class="btn" onclick="editBanner(${i})">Edit</button>
+          <button class="btn" onclick="removeBanner(${i})">Delete</button>
+        </div>
+      </div>`;
+  });
+}
+
+// ---- Products ----
+function renderProducts(filterText = ''){
+  let list=document.getElementById("productList");
+  list.innerHTML="";
+  const filteredProducts = data.products.filter(p => p.name.toLowerCase().includes(filterText.toLowerCase()));
+  filteredProducts.forEach((p,i)=>{
+    let priceText = p.salePrice && parseFloat(p.salePrice) > 0 ? `<del>${p.price}</del> <span class='sale'>${p.salePrice} PKR</span>` : `${p.price} PKR`;
+    list.innerHTML += `
+      <div class="product">
+        ${p.image?`<img src="${p.image}" alt="${p.name}">`:""}
+        <h3>${p.name}</h3>
+        <p>Price: <b>${priceText}</b></p>
+        <button class="btn" onclick="showProductDetails(${i})">View Details</button>
+        <button class="btn" onclick="addToCart(${i})">Add to Cart</button>
+      </div>`;
+  });
+}
+
+function showProductDetails(index) {
+  let p = data.products[index];
+  document.getElementById("pdImage").src = p.image || 'https://placehold.co/150x150/cccccc/333333?text=No+Image';
+  document.getElementById("pdImage").alt = p.name;
+  document.getElementById("pdName").innerText = p.name;
+  document.getElementById("pdDescription").innerText = p.description;
+  let priceText = p.salePrice && parseFloat(p.salePrice) > 0 ? 
+                  `<del>${p.price} PKR</del> <span class='sale'>${p.salePrice} PKR</span>` : 
+                  `${p.price} PKR`;
+  document.getElementById("pdPrice").innerHTML = `Price: <b>${priceText}</b>`;
+  
+  document.getElementById("pdAddToCartBtn").onclick = () => {
+    addToCart(index);
+    alert(`${p.name} added to cart!`);
+  };
+  showScreen('productDetails');
+}
+
+document.getElementById('searchBar').addEventListener('input', (e) => {
+  renderProducts(e.target.value);
+});
+
+function addToCart(i){ 
+  cart.push(data.products[i]); 
+  renderCart(); 
+}
+
+function renderCart(){
+  let list=document.getElementById("cartList");
+  list.innerHTML="";
+  let total = 0;
+
+  if (cart.length === 0) {
+    list.innerHTML = "<p>Your cart is empty.</p>";
+    document.getElementById("cartTotal").innerText = "";
+    return;
+  }
+
+  cart.forEach((p,i)=>{ 
+    let itemPrice = parseFloat(p.salePrice) > 0 ? parseFloat(p.salePrice) : parseFloat(p.price);
+    total += itemPrice;
+    let priceText = p.salePrice && parseFloat(p.salePrice) > 0 ? 
+                    `<del>${p.price} PKR</del> <span class='sale'>${p.salePrice} PKR</span>` : 
+                    `${p.price} PKR`;
+    list.innerHTML += `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <h3>${p.name}</h3>
+          <p>Price: <b>${priceText}</b></p>
+        </div>
+        <div class="cart-item-actions">
+          <button class="btn" onclick="showProductDetailsFromCart(${i})">View</button>
+          <button class="btn" onclick="removeFromCart(${i})">Remove</button>
+        </div>
+      </div>`;
+  });
+  document.getElementById("cartTotal").innerText = `Total: ${total.toFixed(2)} PKR`;
+}
+
+function showProductDetailsFromCart(cartIndex) {
+  let productInCart = cart[cartIndex];
+  let originalIndex = data.products.findIndex(p => p.name === productInCart.name && p.price === productInCart.price);
+  if (originalIndex !== -1) {
+    showProductDetails(originalIndex);
+  } else {
+    alert("Could not find product details.");
+  }
+}
+
+function removeFromCart(index) {
+  cart.splice(index, 1);
+  renderCart();
+}
+
+// ---- Checkout ----
+function checkout(){
+  if(!profileSaved()){ showScreen("profile"); return; }
+  if (cart.length === 0) {
+    alert("Your cart is empty. Please add items before checking out.");
+    return;
+  }
+
+  let name=localStorage.getItem("custName");
+  let phone=localStorage.getItem("custPhone");
+  let whatsapp=localStorage.getItem("custWhatsApp");
+  let address=localStorage.getItem("custAddress");
+  
+  // Prepare a string for the checkout success screen (human-readable summary)
+  let checkoutDisplayItems = cart.map(c => `${c.name} (${c.salePrice && parseFloat(c.salePrice) > 0 ? c.salePrice : parseFloat(c.price)} PKR)`).join(", ");
+  let orderTotal = cart.reduce((sum, p) => sum + (parseFloat(p.salePrice) > 0 ? parseFloat(p.salePrice) : parseFloat(p.price)), 0);
+
+  // Store the actual 'cart' array (full product objects) in data.orders
+  data.orders.push({
+    name,
+    phone,
+    whatsapp, 
+    address,
+    items: cart, // Now storing the array of product objects
+    total: orderTotal.toFixed(2)
+  });
+  cart=[];
+  renderCart(); 
+
+  // Pass the human-readable string to the success screen
+  showCheckoutSuccess({name, address, whatsapp, items: checkoutDisplayItems, total: orderTotal.toFixed(2)});
+}
+
+function showCheckoutSuccess(orderDetails) {
+  document.getElementById("checkoutCustName").innerText = orderDetails.name;
+  document.getElementById("checkoutCustAddress").innerText = orderDetails.address;
+  document.getElementById("checkoutCustWhatsApp").innerText = orderDetails.whatsapp;
+  document.getElementById("checkoutOrderItems").innerText = orderDetails.items;
+  document.getElementById("checkoutOrderTotal").innerText = orderDetails.total;
+  showScreen('checkoutSuccess');
+  saveData();
+}
+
+// ---- Admin ----
+function checkAdmin(){
+  let pass=document.getElementById("adminPass").value;
+  if(pass==="amgxrao"){ showScreen('admin'); renderAdminProducts(); renderOrders();}
+  else alert("Wrong Password");
+}
+function showAddProduct(){ 
+  editIndex=-1; 
+  document.getElementById("formTitle").innerText="Add Product"; 
+  document.getElementById("pName").value = "";
+  document.getElementById("pPrice").value = "";
+  document.getElementById("pSalePrice").value = "";
+  document.getElementById("pDescription").value = ""; 
+  document.getElementById("pImage").value = "";
+  showScreen("productForm"); 
+}
+function saveProduct(){
+  let p={ 
+    name:document.getElementById("pName").value, 
+    price:document.getElementById("pPrice").value, 
+    salePrice:document.getElementById("pSalePrice").value, 
+    description:document.getElementById("pDescription").value, 
+    image:document.getElementById("pImage").value
+  };
+  if(!p.name || !p.price) { alert("Product Name and Original Price are required!"); return; } 
+  if(isNaN(parseFloat(p.price)) || (p.salePrice && isNaN(parseFloat(p.salePrice)))) { alert("Price and Sale Price must be numbers!"); return; }
+
+  if(editIndex==-1) data.products.push(p);
+  else data.products[editIndex]=p;
+  saveData();
+  showScreen("admin");
+}
+function editProduct(i){
+  editIndex=i; let p=data.products[i];
+  document.getElementById("pName").value=p.name;
+  document.getElementById("pPrice").value=p.price;
+  document.getElementById("pSalePrice").value=p.salePrice;
+  document.getElementById("pDescription").value=p.description; 
+  document.getElementById("pImage").value=p.image;
+  document.getElementById("formTitle").innerText="Edit Product";
+  showScreen("productForm");
+}
+function removeProduct(i){ data.products.splice(i,1); saveData(); }
+function renderAdminProducts(){
+  let list=document.getElementById("adminProducts");
+  list.innerHTML="";
+  data.products.forEach((p,i)=>{
+    let priceText = p.salePrice && parseFloat(p.salePrice) > 0 ? `<del>${p.price}</del> <span class='sale'>${p.salePrice}</span>` : p.price;
+    list.innerHTML+=`
+      <div class="product">
+        <h3>${p.name}</h3>
+        <p>${p.description}</p>
+        <p>${priceText}</p>
+        <button class="btn" onclick="editProduct(${i})">Edit</button>
+        <button class="btn" onclick="removeProduct(${i})">Delete</button>
+      </div>`;
+  });
+}
+function renderOrders(){
+  let list=document.getElementById("orderList");
+  list.innerHTML="";
+  if (data.orders.length === 0) {
+    list.innerHTML = "<p>No orders yet.</p>";
+    return;
+  }
+  data.orders.forEach((o, i)=>{
+    list.innerHTML+=`<div class="product">
+      <b>${o.name}</b> (${o.phone})<br>
+      Order Total: <b>${o.total || '0.00'} PKR</b>
+      <button class="btn" onclick="showOrderDetails(${i})">View Details</button>
+      </div>`;
+  });
+}
+
+function showOrderDetails(index) {
+  let order = data.orders[index];
+  document.getElementById("orderCustName").innerText = order.name;
+  document.getElementById("orderCustPhone").innerText = order.phone;
+  document.getElementById("orderCustWhatsApp").innerText = order.whatsapp || 'N/A';
+  document.getElementById("orderCustAddress").innerText = order.address;
+  document.getElementById("orderTotal").innerText = order.total || '0.00';
+
+  let itemListContainer = document.getElementById("orderDetailsItemList");
+  itemListContainer.innerHTML = ''; // Clear previous items
+
+  // Check if order.items is an array for detailed display
+  if (Array.isArray(order.items) && order.items.length > 0) {
+    order.items.forEach(p => {
+      let itemPriceText = p.salePrice && parseFloat(p.salePrice) > 0 ? 
+                          `<del>${p.price} PKR</del> <span class='sale'>${p.salePrice} PKR</span>` : 
+                          `${p.price} PKR`;
+      itemListContainer.innerHTML += `
+        <div class="product">
+          ${p.image?`<img src="${p.image}" alt="${p.name}">`:""}
+          <div>
+            <h3>${p.name}</h3>
+            <p>${p.description || 'No description available.'}</p>
+            <p>Price: <b>${itemPriceText}</b></p>
+          </div>
+        </div>`;
+    });
+  } else if (order.items) {
+    // Fallback for older orders where 'items' might still be a string summary
+    // This will render the old string but without images/details.
+    itemListContainer.innerHTML += `<p>Ordered Items: ${order.items}</p>`;
+  } else {
+    itemListContainer.innerHTML += `<p>No detailed items available for this order.</p>`;
+  }
+
+  showScreen('orderDetails');
+}
+
+
+// Init
+loadProfile();
+loadData();
+goHome(); 
+</script>
+</body>
+</html>
